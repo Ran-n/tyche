@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Web: Breren's mark with BREREN under it, top left, links back to breren.com (taking the page's language and theme along); it grows a little and lights up on hover, as on every Breren site.
+
 ### Build
 
 - `pyproject.toml`: add PEP 621 metadata — readme, license, authors, keywords, classifiers, project URLs, ruff config (2026-05-20)
