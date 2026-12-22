@@ -1,6 +1,6 @@
 [project]
 name = "tyche"
-version = "0.1.0"
+version = "0.2.0"
 description = "Cross-platform random number selector — draws N numbers from 1…M, with or without replacement"
 readme = "README.md"
 license = { file = "LICENSE" }
