@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/04/27 07:27:22.299253
-#+ Revised: 	2026/05/20 08:25:55.708417
+#+ Revised: 	2026/12/22 15:45:42.051052
 # ------------------------------------------------------------------------------
 
 name: Deploy to GitHub Pages
@@ -27,16 +27,16 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Copy assets into web/
         run: cp assets/favicon.png assets/flag_*.svg web/
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: web/
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

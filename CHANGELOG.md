@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 09:53:30.942878
-+ Revised: 	2026/12/22 09:59:15.943236
++ Revised: 	2026/12/22 15:45:42.085231
 -->
 
 # Changelog
@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+### Changed
+
+- CI: the Pages workflow uses actions/checkout v7, upload-pages-artifact v5 and deploy-pages v5, which run on Node 24 (GitHub warned that the Node 20 ones are deprecated) (2026-12-22)
 
 ## [0.2.0] — 2026-12-22
 
