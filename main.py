@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/04/26 19:07:46.747401
-Revised: 2026/05/20 08:43:59.194920
+Revised: 2026/12/22 09:50:33.405642
 """
 
 import logging
@@ -11,6 +11,17 @@ import shutil
 from pathlib import Path
 
 import flet as ft
+
+logger = logging.getLogger("tyche")
+
+APP_DIR = Path(__file__).parent
+ASSETS_DIR = APP_DIR / "assets"
+DEFAULT_LANG = "en"
+
+# Upper limits keep a draw from freezing the window: every number drawn
+# becomes a chip on screen, and the web page holds the same limits.
+MAX_N = 1000
+MAX_M = 1_000_000_000
 
 STRINGS = {
     "en": {
@@ -24,6 +35,7 @@ STRINGS = {
         "err_int": "N and M must be whole numbers.",
         "err_zero": "N and M must be greater than zero.",
         "err_range": "Can't pick {n} unique numbers from 1…{m}.",
+        "err_max": "Quantity can be at most {max_n} and total at most {max_m}.",
         "tip_n": "Quantity — how many numbers to draw",
         "tip_m": "Total — size of the pool",
     },
@@ -38,6 +50,7 @@ STRINGS = {
         "err_int": "N y M deben ser números enteros.",
         "err_zero": "N y M deben ser mayores que cero.",
         "err_range": "No se pueden elegir {n} números únicos del 1…{m}.",
+        "err_max": "La cantidad puede ser como máximo {max_n} y el total como máximo {max_m}.",
         "tip_n": "Cantidad — cuántos números sortear",
         "tip_m": "Total — tamaño del grupo",
     },
@@ -52,6 +65,7 @@ STRINGS = {
         "err_int": "N e M deben ser números enteiros.",
         "err_zero": "N e M deben ser maiores que cero.",
         "err_range": "Non se poden escoller {n} números únicos do 1…{m}.",
+        "err_max": "A cantidade pode ser como máximo {max_n} e o total como máximo {max_m}.",
         "tip_n": "Cantidade — cantos números sortear",
         "tip_m": "Total — tamaño do grupo",
     },
@@ -66,6 +80,7 @@ STRINGS = {
         "err_int": "N kaj M devas esti entjeroj.",
         "err_zero": "N kaj M devas esti pli grandaj ol nulo.",
         "err_range": "Ne eblas elekti {n} unikajn nombrojn el 1…{m}.",
+        "err_max": "La kvanto povas esti maksimume {max_n} kaj la totalo maksimume {max_m}.",
         "tip_n": "Kvanto — kiom da nombroj tiri",
         "tip_m": "Totalo — grando de la grupo",
     },
@@ -84,13 +99,15 @@ async def main(page: ft.Page):
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = "#080810"
     page.padding = 0
-    page.window.icon = "assets/icon.ico"
+    page.window.icon = str(ASSETS_DIR / "icon.ico")
     page.window.min_width = 480
     page.fonts = {"mono": "Courier New"}
 
     selected: list[int] = []
     sp = page.shared_preferences
-    lang = (await sp.get("lang")) or "en"
+    lang = await sp.get("lang")
+    if lang not in STRINGS:
+        lang = DEFAULT_LANG
 
     def t(key: str, **kwargs) -> str:
         s = STRINGS[lang][key]
@@ -130,12 +147,14 @@ async def main(page: ft.Page):
         label=t("pick_n"),
         value=(await sp.get("n")) or "6",
         tooltip=t("tip_n"),
+        on_submit=lambda _: page.run_task(on_draw, None),
         **field_style,
     )
     m_field = ft.TextField(
         label=t("from_m"),
         value=(await sp.get("m")) or "10",
         tooltip=t("tip_m"),
+        on_submit=lambda _: page.run_task(on_draw, None),
         **field_style,
     )
 
@@ -155,7 +174,7 @@ async def main(page: ft.Page):
     )
 
     # ── chip builder ───────────────────────────────────────────────────────
-    def build_chip(number: int, idx: int) -> ft.Container:
+    def build_chip(number: int, idx: int) -> ft.Column:
         color = pill_color(idx)
         return ft.Column(
             [
@@ -247,32 +266,35 @@ async def main(page: ft.Page):
         page.update()
 
     # ── handlers ───────────────────────────────────────────────────────────
+    def show_error(message: str):
+        error_text.value = message
+        error_text.visible = True
+        page.update()
+
     async def on_draw(e):
         error_text.visible = False
         try:
-            n = int(n_field.value or 0)
-            m = int(m_field.value or 0)
-        except ValueError:
-            error_text.value = t("err_int")
-            error_text.visible = True
-            page.update()
+            n = int(n_field.value)
+            m = int(m_field.value)
+        except (TypeError, ValueError):
+            show_error(t("err_int"))
             return
         if n <= 0 or m <= 0:
-            error_text.value = t("err_zero")
-            error_text.visible = True
-            page.update()
+            show_error(t("err_zero"))
+            return
+        if n > MAX_N or m > MAX_M:
+            show_error(t("err_max", max_n=MAX_N, max_m=MAX_M))
             return
         if not replacement_toggle.value and n > m:
-            error_text.value = t("err_range", n=n, m=m)
-            error_text.visible = True
-            page.update()
+            show_error(t("err_range", n=n, m=m))
             return
 
         await sp.set("n", str(n))
         await sp.set("m", str(m))
         await sp.set("replacement", replacement_toggle.value)
         nonlocal selected
-        population = list(range(1, m + 1))
+        # A range, not a list: a large total costs no memory.
+        population = range(1, m + 1)
         selected = (
             [random.choice(population) for _ in range(n)] if replacement_toggle.value else random.sample(population, n)
         )
@@ -508,19 +530,28 @@ class _DropDisconnect(logging.Filter):
 for _logger in ("uvicorn.error", "uvicorn.access"):
     logging.getLogger(_logger).addFilter(_DropDisconnect())
 
-try:
-    import flet_web
 
-    _loading_target = Path(flet_web.__file__).parent / "web" / "icons" / "loading-animation.png"
-    shutil.copy(Path(__file__).parent / "assets" / "icon.png", _loading_target)
-except Exception:
-    pass
+def _brand_web_loading_screen():
+    """Show Tyche's icon instead of Flet's on the web server's loading screen."""
+    try:
+        import flet_web
+    except ImportError:
+        logger.debug("flet_web is not installed; keeping Flet's loading screen")
+        return
+    target = Path(flet_web.__file__).parent / "web" / "icons" / "loading-animation.png"
+    try:
+        shutil.copy(ASSETS_DIR / "icon.png", target)
+    except OSError as error:
+        logger.warning("Could not replace the web loading screen icon at %s: %s", target, error)
 
-app = ft.run(main, assets_dir=str(Path(__file__).parent / "assets"), export_asgi_app=True)
+
+_brand_web_loading_screen()
+
+app = ft.run(main, assets_dir=str(ASSETS_DIR), export_asgi_app=True)
 
 
 def run():
-    ft.run(main, assets_dir=str(Path(__file__).parent / "assets"))
+    ft.run(main, assets_dir=str(ASSETS_DIR))
 
 
 if __name__ == "__main__":

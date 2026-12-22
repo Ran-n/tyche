@@ -1,14 +1,50 @@
 <!DOCTYPE html>
 <!--
-  Authors:  Ran# <ran.hash@proton.me>
-  Created:  2026/05/19
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/05/19 00:00:00.000000
++ Revised: 	2026/12/22 09:55:37.758645
 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tyche: draw N random numbers from 1…M, with or without replacement.">
   <title>Tyche</title>
   <link rel="icon" href="favicon.png">
+  <script>
+    // Storage can be refused (blocked cookies, some private modes); the page
+    // still works then, it just doesn't remember anything.
+    function storageGet(key) {
+      try { return localStorage.getItem(key); }
+      catch (error) { console.warn('Tyche: cannot read saved settings:', error); return null; }
+    }
+    function storageSet(key, value) {
+      try { localStorage.setItem(key, String(value)); }
+      catch (error) { console.warn('Tyche: cannot save settings:', error); }
+    }
+    function storedTheme() {
+      const theme = storageGet('theme');
+      return theme === 'light' || theme === 'dark' ? theme : null;
+    }
+    // breren.com hands the visitor's language and theme over as
+    // ?lang=&theme=: keep them, then drop them from the address bar.
+    (function applyIncomingPreset() {
+      const params = new URLSearchParams(location.search);
+      const lang = (params.get('lang') || '').toLowerCase();
+      const theme = (params.get('theme') || '').toLowerCase();
+      if (['en', 'gl', 'es', 'eo'].includes(lang)) storageSet('lang', lang);  // = LANGUAGES below
+      if (theme === 'light' || theme === 'dark') storageSet('theme', theme);
+      if (params.has('lang') || params.has('theme')) {
+        params.delete('lang');
+        params.delete('theme');
+        const query = params.toString();
+        history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
+      }
+      // Set the saved theme before the first paint, so it never flashes.
+      const saved = storedTheme();
+      if (saved) document.documentElement.setAttribute('data-theme', saved);
+    })();
+  </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -22,7 +58,7 @@
       --bg: #f7f6f4;          /* neutral, not Gruvbox */
       --bg-alt: #efeeec;      /* neutral, not Gruvbox */
       --fg: #3c3836;          /* gruvbox light fg1 */
-      --fg-muted: #7c6f64;    /* gruvbox light fg4 */
+      --fg-muted: #665c54;    /* gruvbox light fg3 */
       --fg-faint: #bdae93;    /* gruvbox light fg3 */
       --card-bg: #ffffff;     /* neutral, not Gruvbox */
       --card-border: #e2ddd4; /* neutral, not Gruvbox */
@@ -35,7 +71,7 @@
         --bg: #282828;          /* gruvbox dark bg0 */
         --bg-alt: #1d2021;      /* gruvbox dark bg0_h */
         --fg: #ebdbb2;          /* gruvbox dark fg1 */
-        --fg-muted: #a89984;    /* gruvbox dark fg4 */
+        --fg-muted: #bdae93;    /* gruvbox dark fg3 */
         --fg-faint: #504945;    /* gruvbox dark bg2 */
         --card-bg: #3c3836;     /* gruvbox dark bg1 */
         --card-border: #504945; /* gruvbox dark bg2 */
@@ -45,7 +81,7 @@
       }
     }
     :root[data-theme="dark"] {
-      --bg: #282828; --bg-alt: #1d2021; --fg: #ebdbb2; --fg-muted: #a89984; --fg-faint: #504945;
+      --bg: #282828; --bg-alt: #1d2021; --fg: #ebdbb2; --fg-muted: #bdae93; --fg-faint: #504945;
       --card-bg: #3c3836; --card-border: #504945; --accent: #fe8019; --danger: #fb4934;
       --shadow: rgba(0, 0, 0, 0.45);
     }
@@ -301,6 +337,7 @@
       transition: transform 200ms, background 200ms;
     }
     .switch input:checked + .slider { border-color: var(--accent); }
+    .switch input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 2px; }
     .switch input:checked + .slider::before {
       transform: translateX(22px);
       background: var(--accent);
@@ -452,7 +489,7 @@
     <button class="lang-trigger" id="lang-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
       <span class="flag" id="lang-trigger-flag"></span>
       <span id="lang-trigger-name"></span>
-      <span class="chevron">▾</span>
+      <span class="chevron" aria-hidden="true">▾</span>
     </button>
     <ul id="lang-menu" role="listbox" hidden></ul>
   </div>
@@ -470,11 +507,11 @@
     <div id="inputs-row">
       <div class="field-wrap">
         <label id="label-n" for="field-n"></label>
-        <input id="field-n" type="number" min="1">
+        <input id="field-n" type="number" min="1" max="1000" step="1" inputmode="numeric">
       </div>
       <div class="field-wrap">
         <label id="label-m" for="field-m"></label>
-        <input id="field-m" type="number" min="1">
+        <input id="field-m" type="number" min="1" max="1000000000" step="1" inputmode="numeric">
       </div>
       <div class="toggle-wrap">
         <label id="label-rep" for="rep-toggle"></label>
@@ -485,24 +522,24 @@
       </div>
     </div>
     <div id="buttons-row">
-      <button class="btn" id="draw-btn">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m2 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M12 9.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M7 15.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3"/></svg>
+      <button class="btn" id="draw-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m2 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M12 9.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M7 15.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3"/></svg>
         <span id="draw-label"></span>
       </button>
-      <button class="btn" id="clear-btn">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      <button class="btn" id="clear-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
         <span id="clear-label"></span>
       </button>
     </div>
-    <div id="error-text"></div>
+    <div id="error-text" role="alert"></div>
   </div>
 
   <div id="result-area">
     <div id="hint-col">
-      <svg id="hint-icon" viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m2 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M12 9.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M7 15.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3"/></svg>
+      <svg id="hint-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m2 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M12 9.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M7 15.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3"/></svg>
       <div id="hint-text"></div>
     </div>
-    <div id="chips-wrap" style="display:none"></div>
+    <div id="chips-wrap" style="display:none" aria-live="polite"></div>
   </div>
 </div>
 
@@ -518,6 +555,8 @@ const STRINGS = {
     err_range: "Can’t pick {n} unique numbers from 1…{m}.",
     themeToLight: "Switch to light mode",
     themeToDark: "Switch to dark mode",
+    langMenu: "Language",
+    err_max: "Quantity can be at most {max_n} and total at most {max_m}.",
   },
   es: {
     subtitle: "selector de números aleatorios",
@@ -529,6 +568,8 @@ const STRINGS = {
     err_range: "No se pueden elegir {n} números únicos del 1…{m}.",
     themeToLight: "Cambiar a modo claro",
     themeToDark: "Cambiar a modo oscuro",
+    langMenu: "Idioma",
+    err_max: "La cantidad puede ser como máximo {max_n} y el total como máximo {max_m}.",
   },
   gl: {
     subtitle: "selector de números aleatorios",
@@ -540,6 +581,8 @@ const STRINGS = {
     err_range: "Non se poden escoller {n} números únicos do 1…{m}.",
     themeToLight: "Cambiar a modo claro",
     themeToDark: "Cambiar a modo escuro",
+    langMenu: "Idioma",
+    err_max: "A cantidade pode ser como máximo {max_n} e o total como máximo {max_m}.",
   },
   eo: {
     subtitle: "hazarda nombro-elektilo",
@@ -551,6 +594,8 @@ const STRINGS = {
     err_range: "Ne eblas elekti {n} unikajn nombrojn el 1…{m}.",
     themeToLight: "Ŝanĝi al luma reĝimo",
     themeToDark: "Ŝanĝi al malluma reĝimo",
+    langMenu: "Lingvo",
+    err_max: "La kvanto povas esti maksimume {max_n} kaj la totalo maksimume {max_m}.",
   },
 };
 
@@ -585,8 +630,12 @@ function chipColors() {
   return effectiveTheme() === 'dark' ? COLORS_DARK : COLORS_LIGHT;
 }
 
+// The same limits as the desktop app: every number drawn becomes a chip.
+const MAX_N = 1000;
+const MAX_M = 1000000000;
+
 function detectLang() {
-  const stored = localStorage.getItem('lang');
+  const stored = storageGet('lang');
   if (stored && SUPPORTED_LANGS.includes(stored)) return stored;
   const candidates = navigator.languages || [navigator.language || 'en'];
   for (const c of candidates) {
@@ -613,17 +662,23 @@ function applyLang() {
   document.getElementById('draw-label').textContent = t('draw');
   document.getElementById('clear-label').textContent = t('clear');
   document.getElementById('hint-text').textContent = t('hint');
+  langMenu.setAttribute('aria-label', t('langMenu'));
   hideError();
   applyTheme(effectiveTheme());
   updateLangTrigger();
 }
 
 /* ── theme ── */
+const osDark = window.matchMedia('(prefers-color-scheme: dark)');
 function effectiveTheme() {
-  const stored = localStorage.getItem('theme');
-  if (stored) return stored;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return storedTheme() || (osDark.matches ? 'dark' : 'light');
 }
+// Until the visitor picks a theme, follow the OS setting live.
+osDark.addEventListener('change', () => {
+  if (storedTheme()) return;
+  applyTheme(effectiveTheme());
+  renderResults();
+});
 
 // The way home hands the visitor's language and theme to breren.com,
 // which reads ?lang=&theme= on arrival.
@@ -644,7 +699,7 @@ function applyTheme(theme) {
 
 document.getElementById('theme-toggle').addEventListener('click', () => {
   const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
-  localStorage.setItem('theme', next);
+  storageSet('theme', next);
   applyTheme(next);
   renderResults();
 });
@@ -666,8 +721,8 @@ LANGUAGES.forEach(l => {
   btn.innerHTML = `<span class="flag">${l.flag}</span><span>${l.name}</span>`;
   btn.addEventListener('click', () => {
     lang = l.code;
-    localStorage.setItem('lang', l.code);
-    closeLangMenu();
+    storageSet('lang', l.code);
+    closeLangMenu(true);
     applyLang();
   });
   li.appendChild(btn);
@@ -688,8 +743,9 @@ function openLangMenu() {
   langMenu.hidden = false;
   langTrigger.setAttribute('aria-expanded', 'true');
 }
-function closeLangMenu() {
+function closeLangMenu(returnFocus = false) {
   langMenuOpen = false;
+  if (returnFocus) langTrigger.focus();
   langMenu.hidden = true;
   langTrigger.setAttribute('aria-expanded', 'false');
 }
@@ -744,32 +800,37 @@ function renderResults() {
 
 function onDraw() {
   hideError();
-  const nRaw = document.getElementById('field-n').value;
-  const mRaw = document.getElementById('field-m').value;
-  const n = parseInt(nRaw, 10);
-  const m = parseInt(mRaw, 10);
-  if (!Number.isInteger(n) || !Number.isInteger(m) || nRaw === '' || mRaw === '') {
+  const nRaw = document.getElementById('field-n').value.trim();
+  const mRaw = document.getElementById('field-m').value.trim();
+  // Number, not parseInt: parseInt would turn 2.7 into 2 without a word.
+  const n = Number(nRaw);
+  const m = Number(mRaw);
+  if (nRaw === '' || mRaw === '' || !Number.isInteger(n) || !Number.isInteger(m)) {
     showError(t('err_int')); return;
   }
   if (n <= 0 || m <= 0) { showError(t('err_zero')); return; }
+  if (n > MAX_N || m > MAX_M) { showError(t('err_max', {max_n: MAX_N, max_m: MAX_M})); return; }
   const withReplacement = document.getElementById('rep-toggle').checked;
   if (!withReplacement && n > m) { showError(t('err_range', {n, m})); return; }
 
-  localStorage.setItem('n', n);
-  localStorage.setItem('m', m);
-  localStorage.setItem('replacement', withReplacement);
+  storageSet('n', n);
+  storageSet('m', m);
+  storageSet('replacement', withReplacement);
 
-  const pool = Array.from({length: m}, (_, i) => i + 1);
   if (withReplacement) {
-    selected = Array.from({length: n}, () => pool[Math.floor(Math.random() * m)]);
+    selected = Array.from({length: n}, () => 1 + Math.floor(Math.random() * m));
   } else {
-    // Fisher-Yates partial shuffle
-    const arr = pool.slice();
+    // Partial Fisher-Yates over 1…m that only remembers the swapped slots,
+    // so a large total never builds the whole pool.
+    const swapped = new Map();
+    const valueAt = i => (swapped.has(i) ? swapped.get(i) : i + 1);
+    selected = [];
     for (let i = 0; i < n; i++) {
       const j = i + Math.floor(Math.random() * (m - i));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
+      const picked = valueAt(j);
+      swapped.set(j, valueAt(i));
+      selected.push(picked);
     }
-    selected = arr.slice(0, n);
   }
   renderResults();
 }
@@ -783,15 +844,19 @@ function onClear() {
 document.getElementById('draw-btn').addEventListener('click', onDraw);
 document.getElementById('clear-btn').addEventListener('click', onClear);
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (langMenuOpen) closeLangMenu(); else onClear(); }
-  if ((e.key === 'Enter' || e.key === ' ') && document.activeElement === document.getElementById('draw-btn')) return;
-  if (e.key === 'Enter' && !['INPUT','BUTTON'].includes(document.activeElement.tagName)) onDraw();
+  if (e.key === 'Escape') { if (langMenuOpen) closeLangMenu(true); else onClear(); }
+  if (e.key !== 'Enter') return;
+  // Enter draws from anywhere but a link or button (which act on their own)
+  // or the replacement switch; in the number fields it draws what was typed.
+  const active = document.activeElement;
+  const inNumberField = active.tagName === 'INPUT' && active.type === 'number';
+  if (inNumberField || !['A', 'INPUT', 'BUTTON'].includes(active.tagName)) onDraw();
 });
 
 // init
-document.getElementById('field-n').value = localStorage.getItem('n') || '6';
-document.getElementById('field-m').value = localStorage.getItem('m') || '10';
-document.getElementById('rep-toggle').checked = localStorage.getItem('replacement') === 'true';
+document.getElementById('field-n').value = storageGet('n') || '6';
+document.getElementById('field-m').value = storageGet('m') || '10';
+document.getElementById('rep-toggle').checked = storageGet('replacement') === 'true';
 applyLang();
 renderResults();
 </script>
