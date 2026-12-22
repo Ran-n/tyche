@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Web: the Breren mark and the language and theme buttons sit in the same 960 px column as on every Breren page, 24 px from the top, instead of at the window's edges; the buttons have the breren.com sizes, and the title moved down to leave them room.
+
 ### Added
 
 - Web: Breren's mark with BREREN under it, top left, links back to breren.com (taking the page's language and theme along); it grows a little and lights up on hover, as on every Breren site.

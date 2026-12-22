@@ -73,7 +73,7 @@
     /* ── header ── */
     header {
       text-align: center;
-      padding: 40px 0 4px;
+      padding: 72px 0 4px;
     }
     header h1 {
       font-size: 48px;
@@ -91,7 +91,6 @@
     /* The way back to breren.com: Breren's mark with its name under it, the
        same on every Breren site. */
     .brand-home {
-      position: fixed; top: 14px; left: 16px; z-index: 100;
       display: inline-flex; flex-direction: column; align-items: center; gap: 0.2rem;
       text-decoration: none; border-radius: 6px; flex: none;
     }
@@ -122,23 +121,26 @@
       .brand-home:hover svg, .brand-home:focus-visible svg { transform: none; }
     }
 
-    .toolbar { display: flex; align-items: center; gap: 0.5rem; flex: none; }
-    .lang-picker { position: relative; }
-    .lang-trigger {
-      display: flex; align-items: center; gap: 0.4rem; font: inherit; cursor: pointer;
-      border: 1px solid var(--card-border); border-radius: 8px; background: var(--card-bg);
-      color: var(--fg); padding: 0.4rem 0.6rem; font-size: 0.8rem; font-weight: 600;
-    }
-
     /* ── toolbar (language picker + theme toggle) ── */
+    /* The mark and the toolbar sit in the same 960 px column, 24 px from
+       the top, as on every Breren page. */
+    #topbar {
+      position: absolute;
+      top: 24px;
+      left: 0;
+      right: 0;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 100;
+    }
     #toolbar {
-      position: fixed;
-      top: 14px;
-      right: 16px;
       display: flex;
       align-items: center;
       gap: 8px;
-      z-index: 100;
     }
 
     .lang-picker { position: relative; }
@@ -152,13 +154,13 @@
       border-radius: 8px;
       background: var(--card-bg);
       color: var(--fg);
-      padding: 5px 8px;
-      font-size: 12px;
+      padding: 0.4rem 0.6rem;
+      font-size: 0.82rem;
       font-weight: 600;
       transition: border-color 120ms ease-out;
     }
     .lang-trigger:hover { border-color: var(--accent); }
-    .lang-trigger .flag svg { width: 22px; height: 15px; display: block; }
+    .lang-trigger .flag svg { width: 1.3rem; height: 0.87rem; display: block; }
     .lang-trigger .chevron { color: var(--fg-muted); font-size: 9px; }
 
     #lang-menu {
@@ -202,12 +204,12 @@
       border-radius: 8px;
       background: var(--card-bg);
       color: var(--fg-muted);
-      width: 30px;
-      height: 30px;
+      width: 2.1rem;
+      height: 2.1rem;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
+      font-size: 1rem;
       transition: border-color 120ms ease-out;
     }
     .theme-btn:hover { border-color: var(--accent); }
@@ -415,6 +417,7 @@
 </head>
 <body>
 
+<div id="topbar">
 <a class="brand-home" href="https://breren.com" id="brand-home">
   <svg viewBox="0 0 512 512" aria-hidden="true">
     <path class="outer" fill="none" stroke-width="32" stroke-linecap="round"
@@ -454,6 +457,7 @@
     <ul id="lang-menu" role="listbox" hidden></ul>
   </div>
   <button class="theme-btn" id="theme-toggle" type="button"></button>
+</div>
 </div>
 
 <div id="app">
