@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 09:53:30.942878
-+ Revised: 	2026/12/22 15:45:42.085231
++ Revised: 	2026/12/23 22:54:15.060808
 -->
 
 # Changelog
@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - CI: the Pages workflow uses actions/checkout v7, upload-pages-artifact v5 and deploy-pages v5, which run on Node 24 (GitHub warned that the Node 20 ones are deprecated) (2026-12-22)
+
+### Fixed
+
+- Fixed site deploys that failed when GitHub hadn't listed the uploaded files yet: the Pages workflow now tries again after 10 and 60 seconds
 
 ## [0.2.0] — 2026-12-22
 
