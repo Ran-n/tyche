@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 09:53:30.942878
-+ Revised: 	2026/12/23 22:54:15.060808
++ Revised: 	2026/12/23 23:16:57.617411
 -->
 
 # Changelog
@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - Fixed site deploys that failed when GitHub hadn't listed the uploaded files yet: the Pages workflow now tries again after 10 and 60 seconds
+
+### Removed
+
+- Removed the GitLab Pages copy of the page; GitHub Pages publishes it
 
 ## [0.2.0] — 2026-12-22
 

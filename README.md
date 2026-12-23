@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/04/26 20:50:05.000000
-+ Revised: 	2026/12/22 09:53:56.067504
++ Revised: 	2026/12/23 23:16:57.760315
 -->
 
 # [Tyche](https://github.com/Ran-n/tyche)
@@ -12,7 +12,7 @@ A random number selector, as a desktop app built with [Flet](https://flet.dev) a
 
 ## Usage
 
-**Web:** open [tyche.breren.com](https://tyche.breren.com). The page is the single static file `web/index.html` (no build step, no Flet), deployed to GitHub Pages and GitLab Pages from `main`; open it straight in a browser to try a change.
+**Web:** open [tyche.breren.com](https://tyche.breren.com). The page is the single static file `web/index.html` (no build step, no Flet), deployed to GitHub Pages from `main`; open it straight in a browser to try a change.
 
 **Desktop**
 
